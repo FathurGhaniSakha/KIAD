@@ -5,6 +5,7 @@ import com.example.kiad.data.model.Review
 import com.example.kiad.utils.HaversineUtils
 import com.example.kiad.utils.RatingCalculator
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.tasks.await
 
@@ -181,6 +182,24 @@ class FacilityRepository {
         return snapshot.documents.mapNotNull { doc ->
             doc.toObject(Review::class.java)?.copy(id = doc.id)
         }.sortedByDescending { it.timestamp }
+    }
+
+    /**
+     * Mendengarkan perubahan rating & jumlah ulasan sebuah fasilitas secara real-time
+     * (Firestore snapshot listener). Panggil remove() pada hasilnya saat tidak dipakai.
+     */
+    fun observeFacilityStats(
+        facilityId: String,
+        onChange: (rating: Double, totalReviews: Int) -> Unit
+    ): ListenerRegistration {
+        return facilitiesCollection.document(facilityId).addSnapshotListener { snap, _ ->
+            if (snap != null && snap.exists()) {
+                onChange(
+                    snap.getDouble("rating") ?: 0.0,
+                    snap.getLong("totalReviews")?.toInt() ?: 0
+                )
+            }
+        }
     }
 
     suspend fun addReviewAndUpdateRating(review: Review): Result<Unit> {

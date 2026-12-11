@@ -46,6 +46,9 @@ fun DetailFacilityScreen(
     var showDialog by remember { mutableStateOf(false) }
     val isBookmarked by viewModel.isBookmarked.collectAsState()
     val message by viewModel.message.collectAsState()
+    val stats by viewModel.stats.collectAsState()
+    val liveRating = stats?.first ?: facility.rating
+    val liveTotalReviews = stats?.second ?: facility.totalReviews
 
     val brandBlue = Color(0xFF1D63ED)
     val accentGreen = Color(0xFF039855)
@@ -56,6 +59,7 @@ fun DetailFacilityScreen(
     LaunchedEffect(facility.id) {
         viewModel.loadReviews(facility.id)
         viewModel.loadBookmarkStatus(facility.id)
+        viewModel.observeStats(facility.id)
     }
 
     LaunchedEffect(message) {
@@ -245,7 +249,7 @@ fun DetailFacilityScreen(
                                 color = textMuted
                             )
                             Text(
-                                text = String.format(Locale.getDefault(), "★ %.1f", facility.rating),
+                                text = String.format(Locale.getDefault(), "★ %.1f", liveRating),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = textDark
@@ -326,7 +330,10 @@ fun DetailFacilityScreen(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { showDialog = true },
+                            .clickable {
+                                if (viewModel.isLoggedIn()) showDialog = true
+                                else viewModel.requireLoginMessage()
+                            },
                         shape = RoundedCornerShape(16.dp),
                         color = Color.White,
                         tonalElevation = 1.dp
@@ -339,7 +346,7 @@ fun DetailFacilityScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Lihat ${facility.totalReviews} ulasan",
+                                text = "Tulis ulasan · $liveTotalReviews ulasan",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = brandBlue

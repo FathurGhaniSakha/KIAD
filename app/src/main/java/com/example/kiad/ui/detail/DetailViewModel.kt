@@ -8,6 +8,7 @@ import com.example.kiad.data.repository.AuthRepository
 import com.example.kiad.data.repository.FacilityRepository
 import com.example.kiad.data.repository.SavedRepository
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,6 +34,29 @@ class DetailViewModel : ViewModel() {
 
     private val _submitSuccess = MutableStateFlow<Boolean?>(null)
     val submitSuccess: StateFlow<Boolean?> = _submitSuccess.asStateFlow()
+
+    /** Rating & jumlah ulasan terkini dari Firestore (null = belum diterima, pakai data awal). */
+    private val _stats = MutableStateFlow<Pair<Double, Int>?>(null)
+    val stats: StateFlow<Pair<Double, Int>?> = _stats.asStateFlow()
+    private var statsListener: ListenerRegistration? = null
+
+    fun observeStats(facilityId: String) {
+        statsListener?.remove()
+        statsListener = repository.observeFacilityStats(facilityId) { rating, total ->
+            _stats.value = rating to total
+        }
+    }
+
+    override fun onCleared() {
+        statsListener?.remove()
+        super.onCleared()
+    }
+
+    fun isLoggedIn(): Boolean = auth.currentUser != null
+
+    fun requireLoginMessage() {
+        _message.value = "Masuk terlebih dahulu untuk memberi ulasan"
+    }
 
     private val _isBookmarked = MutableStateFlow(false)
     val isBookmarked: StateFlow<Boolean> = _isBookmarked.asStateFlow()
@@ -89,20 +113,24 @@ class DetailViewModel : ViewModel() {
     }
 
     fun submitReview(facilityId: String, facilityName: String, rating: Float, comment: String) {
+        val currentUser = auth.currentUser
+        if (currentUser == null) {
+            requireLoginMessage()
+            return
+        }
         _isSubmitting.value = true
         viewModelScope.launch {
-            val currentUser = auth.currentUser
-            val userId = currentUser?.uid ?: "anonymous_user"
+            val userId = currentUser.uid
 
-            var userName = currentUser?.displayName ?: ""
-            if (userName.isBlank() && currentUser != null) {
+            var userName = currentUser.displayName ?: ""
+            if (userName.isBlank()) {
                 try {
                     val userDoc = authRepository.getUserProfile(currentUser.uid)
                     userName = userDoc?.name ?: ""
                 } catch (_: Exception) {}
             }
             if (userName.isBlank()) {
-                userName = currentUser?.email?.substringBefore("@") ?: "Pengguna KIAD"
+                userName = currentUser.email?.substringBefore("@") ?: "Pengguna KIAD"
             }
 
             val review = Review(

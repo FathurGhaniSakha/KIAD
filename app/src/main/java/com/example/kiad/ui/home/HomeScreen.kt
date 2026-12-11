@@ -122,7 +122,7 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    val displayName = currentUser?.name?.substringBefore(" ") ?: "Dapil"
+                    val displayName = currentUser?.name?.substringBefore(" ") ?: "Pengunjung"
                     Text(
                         text = "Halo, $displayName 👋",
                         style = MaterialTheme.typography.bodyLarge,
