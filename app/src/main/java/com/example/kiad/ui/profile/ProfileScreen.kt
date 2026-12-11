@@ -43,6 +43,11 @@ fun ProfileScreen(
     val screenBackground = Color(0xFFF5F7FA)
 
     var selectedBottomTab by remember { mutableIntStateOf(2) }
+    var showReviewHistory by remember { mutableStateOf(false) }
+
+    if (showReviewHistory) {
+        ReviewHistoryDialog(onDismiss = { showReviewHistory = false })
+    }
 
     Scaffold(
         bottomBar = {
@@ -178,11 +183,9 @@ fun ProfileScreen(
                 ) {
                     ProfileMenuItem(
                         icon = Icons.Default.History,
-                        title = "Riwayat",
-                        subtitle = "Tempat yang pernah dikunjungi",
-                        onClick = {
-                            Toast.makeText(context, "Fitur Riwayat akan segera hadir", Toast.LENGTH_SHORT).show()
-                        }
+                        title = "Riwayat Ulasan",
+                        subtitle = "Ulasan yang pernah Anda berikan",
+                        onClick = { showReviewHistory = true }
                     )
                     ProfileMenuItem(
                         icon = Icons.Default.Settings,

@@ -159,6 +159,17 @@ class FacilityRepository {
         }
     }
 
+    /** Riwayat ulasan milik seorang pengguna, terbaru di atas (diurutkan di sisi klien agar tidak butuh composite index). */
+    suspend fun getUserReviews(userId: String): List<Review> {
+        val snapshot = reviewsCollection
+            .whereEqualTo("userId", userId)
+            .get()
+            .await()
+        return snapshot.documents.mapNotNull { doc ->
+            doc.toObject(Review::class.java)?.copy(id = doc.id)
+        }.sortedByDescending { it.timestamp }
+    }
+
     suspend fun addReviewAndUpdateRating(review: Review): Result<Unit> {
         return try {
             firestore.runTransaction { transaction ->

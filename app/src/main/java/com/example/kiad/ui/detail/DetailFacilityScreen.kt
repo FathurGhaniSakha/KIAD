@@ -406,7 +406,7 @@ fun DetailFacilityScreen(
             isSubmitting = isSubmitting,
             onDismiss = { showDialog = false },
             onSubmit = { rating, comment ->
-                viewModel.submitReview(facility.id, rating, comment)
+                viewModel.submitReview(facility.id, facility.name, rating, comment)
             }
         )
     }

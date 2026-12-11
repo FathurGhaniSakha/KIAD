@@ -88,7 +88,7 @@ class DetailViewModel : ViewModel() {
         }
     }
 
-    fun submitReview(facilityId: String, rating: Float, comment: String) {
+    fun submitReview(facilityId: String, facilityName: String, rating: Float, comment: String) {
         _isSubmitting.value = true
         viewModelScope.launch {
             val currentUser = auth.currentUser
@@ -107,6 +107,7 @@ class DetailViewModel : ViewModel() {
 
             val review = Review(
                 facilityId = facilityId,
+                facilityName = facilityName,
                 userId = userId,
                 userName = userName,
                 rating = rating,
