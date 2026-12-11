@@ -52,41 +52,54 @@ class FacilityRepository {
     }
 
     private fun getMockFacilities(userLat: Double, userLon: Double, radiusKm: Double): List<Facility> {
+        // Data contoh di sekitar Kota Malang, dipakai saat Firestore kosong / offline
         val mockList = listOf(
             Facility(
                 id = "mock_1",
-                name = "Perpustakaan Nasional",
-                category = "Pendidikan",
-                address = "Jl. Medan Merdeka Sel. No.11",
-                latitude = -6.1805,
-                longitude = 106.8284,
+                name = "Perpustakaan Universitas Brawijaya",
+                category = "Lift",
+                address = "Jl. Veteran, Ketawanggede, Lowokwaru, Malang",
+                latitude = -7.9525,
+                longitude = 112.6145,
                 rating = 4.8,
-                totalReviews = 230,
+                totalReviews = 12,
                 description = "Pintu masuk tanpa anak tangga, lift di setiap lantai, dan toilet aksesibel tersedia.",
                 operationalHours = "Buka · 08.00–16.00 WIB"
             ),
             Facility(
                 id = "mock_2",
-                name = "Stasiun Gambir",
-                category = "Transportasi",
-                address = "Gambir, Jakarta Pusat",
-                latitude = -6.1767,
-                longitude = 106.8306,
+                name = "Malang Town Square",
+                category = "Toilet Difabel",
+                address = "Jl. Veteran No.2, Penanggungan, Klojen, Malang",
+                latitude = -7.9569,
+                longitude = 112.6186,
                 rating = 4.5,
-                totalReviews = 150,
-                description = "Tersedia ram kursi roda, lift khusus difabel, dan petugas layanan prioritas.",
-                operationalHours = "Buka 24 Jam"
+                totalReviews = 8,
+                description = "Toilet khusus difabel di setiap lantai, area parkir prioritas, dan lift pengunjung.",
+                operationalHours = "Buka · 10.00–22.00 WIB"
             ),
             Facility(
                 id = "mock_3",
-                name = "Taman Suropati",
-                category = "Fasilitas Umum",
-                address = "Menteng, Jakarta Pusat",
-                latitude = -6.1950,
-                longitude = 106.8350,
-                rating = 4.7,
-                totalReviews = 98,
-                description = "Jalur pejalan kaki / guiding block yang ramah disabilitas dan area duduk yang nyaman.",
+                name = "Stasiun Malang Kota Baru",
+                category = "Ramp",
+                address = "Jl. Trunojoyo, Kiduldalem, Klojen, Malang",
+                latitude = -7.9775,
+                longitude = 112.6373,
+                rating = 4.6,
+                totalReviews = 15,
+                description = "Tersedia ram kursi roda, kursi roda pinjaman, dan petugas layanan prioritas.",
+                operationalHours = "Buka 24 Jam"
+            ),
+            Facility(
+                id = "mock_4",
+                name = "Alun-Alun Kota Malang",
+                category = "Guiding Block",
+                address = "Jl. Merdeka, Kiduldalem, Klojen, Malang",
+                latitude = -7.9826,
+                longitude = 112.6308,
+                rating = 4.3,
+                totalReviews = 6,
+                description = "Jalur pemandu (guiding block) untuk tunanetra di sekeliling taman dan area duduk yang landai.",
                 operationalHours = "Buka 24 Jam"
             )
         )
@@ -104,12 +117,12 @@ class FacilityRepository {
                 doc.toObject(Facility::class.java)?.copy(id = doc.id)
             }
             if (list.isEmpty()) {
-                getMockFacilities(-6.1754, 106.8272, 100.0)
+                getMockFacilities(-7.9542, 112.6143, 100.0)
             } else {
                 list
             }
         } catch (_: Exception) {
-            getMockFacilities(-6.1754, 106.8272, 100.0)
+            getMockFacilities(-7.9542, 112.6143, 100.0)
         }
     }
 
