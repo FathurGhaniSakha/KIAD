@@ -5,7 +5,6 @@ import com.example.kiad.data.model.Review
 import com.example.kiad.utils.HaversineUtils
 import com.example.kiad.utils.RatingCalculator
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.tasks.await
 
@@ -156,20 +155,21 @@ class FacilityRepository {
         }
     }
 
+    /**
+     * Ulasan untuk satu fasilitas, terbaru di atas.
+     * Pengurutan dilakukan di sisi klien: kombinasi whereEqualTo + orderBy di Firestore
+     * membutuhkan composite index dan sebelumnya gagal diam-diam (FAILED_PRECONDITION).
+     * Error kini diteruskan ke ViewModel agar tampil di UI.
+     */
     suspend fun getFacilityReviews(facilityId: String): List<Review> {
-        return try {
-            val snapshot = reviewsCollection
-                .whereEqualTo("facilityId", facilityId)
-                .orderBy("timestamp", Query.Direction.DESCENDING)
-                .get()
-                .await()
+        val snapshot = reviewsCollection
+            .whereEqualTo("facilityId", facilityId)
+            .get()
+            .await()
 
-            snapshot.documents.mapNotNull { doc ->
-                doc.toObject(Review::class.java)?.copy(id = doc.id)
-            }
-        } catch (_: Exception) {
-            emptyList()
-        }
+        return snapshot.documents.mapNotNull { doc ->
+            doc.toObject(Review::class.java)?.copy(id = doc.id)
+        }.sortedByDescending { it.timestamp }
     }
 
     /** Riwayat ulasan milik seorang pengguna, terbaru di atas (diurutkan di sisi klien agar tidak butuh composite index). */
