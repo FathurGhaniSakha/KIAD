@@ -3,11 +3,11 @@ package com.example.kiad.data.repository
 import com.example.kiad.data.model.Facility
 import com.example.kiad.data.model.Review
 import com.example.kiad.utils.HaversineUtils
+import com.example.kiad.utils.RatingCalculator
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.tasks.await
-import kotlin.math.max
 
 class FacilityRepository {
     private val firestore = FirebaseFirestore.getInstance()
@@ -173,8 +173,9 @@ class FacilityRepository {
                     Pair(0.0, 0)
                 }
 
-                val newTotalReviews = currentTotalReviews + 1
-                val newAvgRating = ((currentRating * currentTotalReviews) + review.rating) / newTotalReviews
+                val (newAvgRating, newTotalReviews) = RatingCalculator.addRating(
+                    currentRating, currentTotalReviews, review.rating.toDouble()
+                )
 
                 val newReviewRef = reviewsCollection.document()
                 val reviewWithId = review.copy(id = newReviewRef.id)
@@ -217,13 +218,9 @@ class FacilityRepository {
                 if (facilityDoc.exists()) {
                     val currentRating = facilityDoc.getDouble("rating") ?: 0.0
                     val currentTotal = facilityDoc.getLong("totalReviews")?.toInt() ?: 0
-                    val newTotal = max(0, currentTotal - 1)
-
-                    val newAvgRating = if (newTotal == 0) {
-                        0.0
-                    } else {
-                        max(0.0, ((currentRating * currentTotal) - review.rating) / newTotal)
-                    }
+                    val (newAvgRating, newTotal) = RatingCalculator.removeRating(
+                        currentRating, currentTotal, review.rating.toDouble()
+                    )
 
                     transaction.update(
                         facilityRef,
