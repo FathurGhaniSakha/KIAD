@@ -44,7 +44,8 @@ fun DetailFacilityScreen(
     val submitSuccess by viewModel.submitSuccess.collectAsState()
 
     var showDialog by remember { mutableStateOf(false) }
-    var isBookmarked by remember { mutableStateOf(false) }
+    val isBookmarked by viewModel.isBookmarked.collectAsState()
+    val message by viewModel.message.collectAsState()
 
     val brandBlue = Color(0xFF1D63ED)
     val accentGreen = Color(0xFF039855)
@@ -54,6 +55,14 @@ fun DetailFacilityScreen(
 
     LaunchedEffect(facility.id) {
         viewModel.loadReviews(facility.id)
+        viewModel.loadBookmarkStatus(facility.id)
+    }
+
+    LaunchedEffect(message) {
+        message?.let {
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            viewModel.clearMessage()
+        }
     }
 
     LaunchedEffect(submitSuccess) {
@@ -83,7 +92,7 @@ fun DetailFacilityScreen(
                 ) {
                     Button(
                         onClick = {
-                            Toast.makeText(context, "Membuka navigasi ke ${facility.name}", Toast.LENGTH_SHORT).show()
+                            openNavigation(context, facility)
                         },
                         shape = RoundedCornerShape(999.dp),
                         colors = ButtonDefaults.buttonColors(
@@ -177,14 +186,7 @@ fun DetailFacilityScreen(
                             tonalElevation = 4.dp,
                             modifier = Modifier
                                 .size(44.dp)
-                                .clickable {
-                                    isBookmarked = !isBookmarked
-                                    Toast.makeText(
-                                        context,
-                                        if (isBookmarked) "Disimpan ke Tersimpan" else "Dihapus dari Tersimpan",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }
+                                .clickable { viewModel.toggleBookmark(facility) }
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
@@ -501,6 +503,32 @@ fun ReviewItemCard(review: Review) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = textDark
             )
+        }
+    }
+}
+
+/**
+ * Membuka Google Maps dalam mode navigasi menuju koordinat fasilitas.
+ * Jika aplikasi Google Maps tidak terpasang, fallback ke URL Google Maps di browser.
+ */
+private fun openNavigation(context: android.content.Context, facility: Facility) {
+    val lat = facility.latitude
+    val lon = facility.longitude
+    val navIntent = android.content.Intent(
+        android.content.Intent.ACTION_VIEW,
+        android.net.Uri.parse("google.navigation:q=$lat,$lon&mode=w")
+    ).setPackage("com.google.android.apps.maps")
+    try {
+        context.startActivity(navIntent)
+    } catch (_: android.content.ActivityNotFoundException) {
+        val webIntent = android.content.Intent(
+            android.content.Intent.ACTION_VIEW,
+            android.net.Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$lat,$lon&travelmode=walking")
+        )
+        try {
+            context.startActivity(webIntent)
+        } catch (_: android.content.ActivityNotFoundException) {
+            Toast.makeText(context, "Tidak ada aplikasi peta yang tersedia", Toast.LENGTH_SHORT).show()
         }
     }
 }

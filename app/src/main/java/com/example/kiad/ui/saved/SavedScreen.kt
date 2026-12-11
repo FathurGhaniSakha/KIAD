@@ -21,45 +21,45 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.kiad.data.model.Facility
+import androidx.lifecycle.viewmodel.compose.viewModel
 import java.util.Locale
 
 @Composable
-fun SavedScreen(
-    savedFacilities: List<Facility> = listOf(
-        Facility(
-            id = "s1",
-            name = "Stasiun Gambir",
-            category = "Transportasi",
-            address = "Gambir, Jakarta Pusat",
-            latitude = -6.1767,
-            longitude = 106.8306,
-            distanceKm = 2.1,
-            rating = 4.5,
-            totalReviews = 150
-        ),
-        Facility(
-            id = "s2",
-            name = "Taman Suropati",
-            category = "Fasilitas Umum",
-            address = "Menteng, Jakarta Pusat",
-            latitude = -6.1950,
-            longitude = 106.8350,
-            distanceKm = 3.4,
-            rating = 4.7,
-            totalReviews = 98
-        ),
-        Facility(
-            id = "s3",
-            name = "Perpustakaan Nasional",
-            category = "Pendidikan",
-            address = "Jl. Medan Merdeka Sel.",
-            latitude = -6.1754,
-            longitude = 106.8272,
-            distanceKm = 0.45,
-            rating = 4.8,
-            totalReviews = 230
+private fun SavedEmptyState(
+    title: String,
+    message: String,
+    actionLabel: String,
+    onAction: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = Icons.Default.Bookmark,
+            contentDescription = null,
+            tint = Color(0xFF94A3B8),
+            modifier = Modifier.size(56.dp)
         )
-    ),
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color(0xFF64748B),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Button(onClick = onAction) { Text(actionLabel) }
+    }
+}
+
+@Composable
+fun SavedScreen(
+    viewModel: SavedViewModel = viewModel(),
     onFacilityClick: (Facility) -> Unit = {},
     onHomeClick: () -> Unit = {},
     onProfileClick: () -> Unit = {}
@@ -71,6 +71,11 @@ fun SavedScreen(
     val textMuted = Color(0xFF64748B)
 
     var selectedBottomTab by remember { mutableIntStateOf(1) }
+
+    val uiState by viewModel.uiState.collectAsState()
+    val savedFacilities = (uiState as? SavedUiState.Success)?.facilities.orEmpty()
+
+    LaunchedEffect(Unit) { viewModel.loadSaved() }
 
     Scaffold(
         bottomBar = {
@@ -162,15 +167,45 @@ fun SavedScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             // Saved Facility Cards List
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                items(savedFacilities) { facility ->
-                    SavedFacilityCard(
-                        facility = facility,
-                        onClick = { onFacilityClick(facility) }
+            when (val state = uiState) {
+                is SavedUiState.Loading -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) { CircularProgressIndicator(color = brandBlue) }
+
+                is SavedUiState.NotLoggedIn -> SavedEmptyState(
+                    title = "Masuk terlebih dahulu",
+                    message = "Login untuk menyimpan fasilitas favorit dan melihatnya di sini.",
+                    actionLabel = "Masuk",
+                    onAction = onProfileClick
+                )
+
+                is SavedUiState.Error -> SavedEmptyState(
+                    title = "Gagal memuat",
+                    message = state.message,
+                    actionLabel = "Coba lagi",
+                    onAction = { viewModel.loadSaved() }
+                )
+
+                is SavedUiState.Success -> if (savedFacilities.isEmpty()) {
+                    SavedEmptyState(
+                        title = "Belum ada tempat tersimpan",
+                        message = "Tekan ikon bookmark di halaman detail fasilitas untuk menyimpannya.",
+                        actionLabel = "Jelajahi fasilitas",
+                        onAction = onHomeClick
                     )
+                } else {
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        items(savedFacilities, key = { it.id }) { facility ->
+                            SavedFacilityCard(
+                                facility = facility,
+                                onClick = { onFacilityClick(facility) }
+                            )
+                        }
+                    }
                 }
             }
         }
